@@ -1,0 +1,13 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${INVENTORY_SQL_PASSWORD:?Set INVENTORY_SQL_PASSWORD before starting SQL Server}
+    ports:
+      - "127.0.0.1:${INVENTORY_SQL_PORT:-1433}:1433"
+    volumes:
+      - inventory-sql-data:/var/opt/mssql
+volumes:
+  inventory-sql-data:
