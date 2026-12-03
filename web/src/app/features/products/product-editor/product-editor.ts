@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,6 +18,8 @@ import {
   of,
   startWith,
   switchMap,
+  tap,
+  throwError,
 } from 'rxjs';
 import type { Observable } from 'rxjs';
 import { readApiProblem } from '../../../core/http/problem-details';
@@ -28,6 +30,8 @@ import type { Category } from '../../categories/data-access/categories-api';
 import type { ProductDetails, ProductInput, Translation } from '../data-access/product-contracts';
 import { ProductsApi } from '../data-access/products-api';
 import { DiscardProductChanges } from './discard-product-changes';
+import { EditorGallery } from './gallery/editor-gallery';
+import { ProductGallery } from './gallery/product-gallery';
 import {
   EDIT_LIMITS,
   ENGLISH,
@@ -59,7 +63,9 @@ type EditorLoad =
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    ProductGallery,
   ],
+  providers: [EditorGallery],
   templateUrl: './product-editor.html',
   styleUrl: './product-editor.scss',
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
@@ -74,6 +80,8 @@ export class ProductEditor {
   private readonly destroyRef = inject(DestroyRef);
   private readonly reloadRequests = new BehaviorSubject<void>(undefined);
   private readonly apiErrors = signal<Record<string, string[]>>({});
+  private readonly savedProductId = signal<number | null>(null);
+  private lastSavedInput: ProductInput | null = null;
 
   protected readonly form = makeProductForm();
   protected readonly rows = this.form.controls.translations;
@@ -83,11 +91,23 @@ export class ProductEditor {
   protected readonly saving = signal(false);
   protected readonly saveError = signal('');
   protected readonly stale = signal(false);
+  protected readonly gallery = inject(EditorGallery);
+  protected readonly busy = computed(() => this.saving() || this.gallery.busy());
+  protected readonly currentProductId = computed(() => {
+    const state = this.state();
+    return this.savedProductId() ?? (state.status === 'ready' ? state.id : null);
+  });
 
   constructor() {
     const ids = this.route.paramMap.pipe(
       map((params) => params.get('id')),
       distinctUntilChanged(),
+      tap(() => {
+        this.savedProductId.set(null);
+        this.lastSavedInput = null;
+        this.gallery.resetQueue();
+        this.gallery.showImages([]);
+      }),
     );
     combineLatest([ids, this.reloadRequests])
       .pipe(
@@ -97,20 +117,24 @@ export class ProductEditor {
       .subscribe((state) => {
         if (state.status === 'ready') {
           this.resetForm(state.product);
+          this.lastSavedInput = null;
+          this.gallery.showImages(state.product?.gallery ?? []);
         }
         this.state.set(state);
       });
   }
 
   canLeave() {
-    if (this.saving()) {
+    if (this.busy()) {
       return false;
     }
-    return this.form.dirty ? this.confirmDiscard() : true;
+    return this.form.dirty || this.gallery.hasPending()
+      ? this.confirmDiscard(this.gallery.hasPending())
+      : true;
   }
 
   protected warnBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.form.dirty || this.saving()) {
+    if (this.form.dirty || this.gallery.hasPending() || this.busy()) {
       event.preventDefault();
       event.returnValue = true;
     }
@@ -154,7 +178,7 @@ export class ProductEditor {
 
   protected createCategory(): void {
     const current = this.state();
-    if (current.status !== 'ready' || this.saving()) {
+    if (current.status !== 'ready' || this.busy()) {
       return;
     }
 
@@ -220,7 +244,17 @@ export class ProductEditor {
 
   protected save(): void {
     const loaded = this.state();
-    if (loaded.status !== 'ready' || this.saving() || this.stale()) {
+    if (loaded.status !== 'ready' || this.busy() || this.stale()) {
+      return;
+    }
+
+    const id = this.currentProductId();
+    if (id !== null && this.gallery.hasPending() && !this.form.dirty) {
+      this.uploadImages(id);
+      return;
+    }
+    if (id !== null && this.lastSavedInput && !this.form.dirty) {
+      this.finish(id);
       return;
     }
 
@@ -244,25 +278,24 @@ export class ProductEditor {
         description: description || null,
       })),
     };
-    const create = loaded.id === null;
-    const request: Observable<unknown> =
-      loaded.id === null
-        ? this.products.create({ ...input, sku: sku.trim() })
-        : this.products.update(loaded.id, input, loaded.etag!);
+    const request =
+      id === null
+        ? this.products.create({ ...input, sku: sku.trim() }).pipe(map((product) => product.id))
+        : this.saveExisting(id, input, loaded.etag).pipe(map(() => id));
 
     this.apiErrors.set({});
     this.saveError.set('');
     this.saving.set(true);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: (savedId) => {
+        this.savedProductId.set(savedId);
+        this.lastSavedInput = input;
         this.form.markAsPristine();
         this.saving.set(false);
-        this.notifications.confirm(create ? 'Product created' : 'Product saved');
-        if (create) {
-          const { search, categoryId } = this.route.snapshot.queryParams;
-          void this.router.navigate(['/products'], { queryParams: { search, categoryId } });
+        if (this.gallery.hasPending()) {
+          this.uploadImages(savedId);
         } else {
-          void this.router.navigate(['/products', loaded.id], { queryParamsHandling: 'preserve' });
+          this.finish(savedId);
         }
       },
       error: (error: unknown) => {
@@ -284,15 +317,73 @@ export class ProductEditor {
     });
   }
 
-  private confirmDiscard() {
+  protected retryImage(queueId: number): void {
+    const id = this.currentProductId();
+    if (id !== null && !this.busy()) {
+      this.uploadImages(id, queueId);
+    }
+  }
+
+  protected deleteImage(imageId: number): void {
+    const id = this.currentProductId();
+    if (id !== null && !this.busy()) {
+      this.gallery.delete(id, imageId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
+  }
+
+  private uploadImages(productId: number, queueId?: number): void {
+    if (!this.stale()) {
+      this.saveError.set('');
+    }
+    this.gallery
+      .upload(productId, queueId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!this.gallery.hasPending() && !this.form.dirty && !this.stale()) {
+          this.finish(productId);
+        }
+      });
+  }
+
+  private finish(productId: number): void {
+    const created = this.route.snapshot.paramMap.get('id') === null;
+    this.notifications.confirm(created ? 'Product created' : 'Product saved');
+    if (created) {
+      const { search, categoryId } = this.route.snapshot.queryParams;
+      void this.router.navigate(['/products'], { queryParams: { search, categoryId } });
+    } else {
+      void this.router.navigate(['/products', productId], { queryParamsHandling: 'preserve' });
+    }
+  }
+
+  private saveExisting(id: number, input: ProductInput, etag: string | null): Observable<void> {
+    const baseline = this.lastSavedInput;
+    if (!baseline && etag) {
+      return this.products.update(id, input, etag);
+    }
+
+    return this.products.details(id, ENGLISH).pipe(
+      switchMap(({ body, headers }) => {
+        const latestEtag = headers.get(ETAG_HEADER);
+        if (!body || !latestEtag || !baseline || !matchesSavedInput(body, baseline)) {
+          return throwError(
+            () => new HttpErrorResponse({ status: HttpStatusCode.PreconditionFailed }),
+          );
+        }
+        return this.products.update(id, input, latestEtag);
+      }),
+    );
+  }
+
+  private confirmDiscard(pendingImages = false) {
     return this.dialog
-      .open(DiscardProductChanges)
+      .open(DiscardProductChanges, { data: pendingImages })
       .afterClosed()
       .pipe(map((result) => result === true));
   }
 
   private load(rawId: string | null) {
-    const id = rawId === null ? null : Number(rawId);
+    const id = rawId === null ? this.savedProductId() : Number(rawId);
     if (rawId !== null && (!/^\d+$/.test(rawId) || id === null || id < 1 || id > MAX_PRODUCT_ID)) {
       return of<EditorLoad>({ status: 'error', message: 'Product not found.', retry: false });
     }
@@ -350,4 +441,22 @@ export class ProductEditor {
     this.apiErrors.set({});
     this.stale.set(false);
   }
+}
+
+function matchesSavedInput(product: ProductDetails, input: ProductInput): boolean {
+  return (
+    product.price === input.price &&
+    product.quantityInStock === input.quantityInStock &&
+    product.categories.length === input.categoryIds.length &&
+    product.categories.every((category) => input.categoryIds.includes(category.id)) &&
+    product.translations.length === input.translations.length &&
+    product.translations.every((translation) =>
+      input.translations.some(
+        (current) =>
+          current.languageCode === translation.languageCode &&
+          current.name === translation.name &&
+          current.description === translation.description,
+      ),
+    )
+  );
 }

@@ -1,0 +1,86 @@
+<section aria-labelledby="gallery-heading">
+  <div class="heading">
+    <h2 id="gallery-heading">Gallery</h2>
+    <input #picker type="file" multiple hidden (change)="selectFiles(picker)" />
+    <button matButton="outlined" type="button" [disabled]="locked()" (click)="picker.click()">
+      Add images
+    </button>
+  </div>
+
+  @if (gallery.attached().length) {
+    <ul class="images">
+      @for (image of gallery.attached(); track image.id; let first = $first; let index = $index) {
+        <li>
+          <img
+            [src]="image.url"
+            [alt]="first ? 'Product cover photo' : 'Product photo ' + (index + 1)"
+            loading="lazy"
+          />
+          @if (first) {
+            <span>Cover</span>
+          }
+          <button
+            matButton
+            type="button"
+            [disabled]="locked()"
+            [attr.aria-label]="'Delete photo ' + (index + 1)"
+            (click)="removeImage.emit(image.id)"
+          >
+            {{ gallery.deletingId() === image.id ? 'Deleting…' : 'Delete' }}
+          </button>
+        </li>
+      }
+    </ul>
+  } @else if (!gallery.queue().length) {
+    <p>No images yet.</p>
+  }
+
+  @if (gallery.deleteError(); as error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+
+  @if (gallery.queue().length) {
+    <ul class="queue">
+      @for (item of gallery.queue(); track item.id) {
+        <li>
+          <div>
+            <strong>{{ item.file.name }}</strong>
+            @switch (item.status) {
+              @case ('pending') {
+                <span>Pending</span>
+              }
+              @case ('uploading') {
+                <span
+                  >Uploading{{
+                    item.progress === undefined ? '…' : ' ' + item.progress + '%'
+                  }}</span
+                >
+                <mat-progress-bar
+                  [mode]="item.progress === undefined ? 'indeterminate' : 'determinate'"
+                  [value]="item.progress ?? 0"
+                  [attr.aria-label]="'Uploading ' + item.file.name"
+                />
+              }
+              @case ('succeeded') {
+                <span>Uploaded</span>
+              }
+              @case ('failed') {
+                <span class="error" role="alert">Upload failed. {{ item.error }}</span>
+              }
+            }
+          </div>
+          @if (item.status === 'failed') {
+            <button matButton type="button" [disabled]="locked()" (click)="retry.emit(item.id)">
+              Retry
+            </button>
+          }
+          @if (item.status === 'pending' || item.status === 'failed') {
+            <button matButton type="button" [disabled]="locked()" (click)="gallery.remove(item.id)">
+              Remove
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

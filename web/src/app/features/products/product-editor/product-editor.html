@@ -14,10 +14,10 @@
     }
   }
   @case ('ready') {
-    <h1>{{ editor.id === null ? 'New product' : 'Edit product' }}</h1>
+    <h1>{{ currentProductId() === null ? 'New product' : 'Edit product' }}</h1>
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div [attr.inert]="saving() ? '' : null" class="form-sections">
+      <div [attr.inert]="busy() ? '' : null" class="form-sections">
         <section aria-labelledby="product-fields">
           <h2 id="product-fields">Product details</h2>
           <div class="product-fields">
@@ -27,7 +27,7 @@
                 <input
                   matInput
                   formControlName="sku"
-                  [readonly]="editor.id !== null"
+                  [readonly]="currentProductId() !== null"
                   required
                   aria-describedby="sku-error"
                 />
@@ -146,14 +146,31 @@
         </section>
       </div>
 
+      <app-product-gallery
+        [locked]="busy()"
+        (retry)="retryImage($event)"
+        (removeImage)="deleteImage($event)"
+      />
+
       @if (saveError(); as error) {
         <p class="field-error save-error" role="alert">{{ error }}</p>
       }
+      @if (gallery.hasFailed() && !busy() && !stale()) {
+        <p class="field-error save-error" role="status">
+          {{
+            form.dirty
+              ? 'Some images still need to be uploaded.'
+              : 'Product saved. Some images still need to be uploaded.'
+          }}
+        </p>
+      }
       <div class="form-actions">
         @if (stale()) {
-          <button matButton="tonal" type="button" (click)="reload()">Reload latest version</button>
+          <button matButton="tonal" type="button" [disabled]="busy()" (click)="reload()">
+            Reload latest version
+          </button>
         } @else {
-          <button matButton="filled" type="submit" [disabled]="saving()">
+          <button matButton="filled" type="submit" [disabled]="busy()">
             {{ saving() ? 'Saving…' : 'Save' }}
           </button>
         }
