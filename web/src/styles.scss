@@ -1,0 +1,53 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: system-ui,
+      density: 0,
+    )
+  );
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font-family: system-ui, sans-serif;
+}
+
+.workspace-header {
+  background: var(--mat-sys-surface-container-lowest);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.workspace-header nav,
+main {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 1rem clamp(1rem, 4vw, 2rem);
+}
+
+.workspace-header a {
+  color: var(--mat-sys-primary);
+  font-weight: 600;
+  text-underline-offset: 0.25em;
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 1;
+  padding: 0.75rem;
+  transform: translateY(-150%);
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-primary);
+}
+
+.skip-link:focus {
+  transform: none;
+}

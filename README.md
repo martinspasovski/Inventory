@@ -1,6 +1,6 @@
 # Inventory
 
-Inventory is a product catalog and stock management application. Its API supports product management, a searchable product list, category management, translations, and product galleries. The Angular frontend is planned.
+Inventory is a product catalog and stock management application. Its API supports product management, a searchable product list, category management, translations, and product galleries. The Angular workspace currently opens on an overview with a live product count.
 
 ## Default language and translations
 
@@ -47,7 +47,7 @@ Inventory/
 | `Inventory.Domain` | Product, translation, category, category assignment, and image entities, business invariants, and the shared `IAuditedEntity` interface. |
 | `Inventory.Infrastructure` | EF Core with SQL Server, migrations, repository implementations, audit timestamps, and local image storage. |
 | `Inventory.Api.Tests` | HTTP integration tests that use an isolated SQL Server database. |
-| `web/` | Reserved for the planned Angular frontend. |
+| `web/` | Angular workspace shell, feature routes and HTTP clients, and the Angular Material theme. |
 
 Controllers call the application handlers for each use case. Application and Domain are independent of ASP.NET Core and EF Core. Infrastructure handles persistence, and API composes the application at startup.
 
@@ -107,14 +107,26 @@ Once SQL Server is ready for client connections, apply the migrations and start 
 
 ```powershell
 dotnet ef database update --project src/Inventory.Infrastructure --startup-project src/Inventory.Api -- --environment Development
-dotnet run --project src/Inventory.Api -- --urls http://localhost:5080
+dotnet run --project src/Inventory.Api --no-launch-profile -- --environment Development --urls http://localhost:5080
 ```
 
 Open [Swagger UI](http://localhost:5080/swagger/index.html) or check [database readiness](http://localhost:5080/health/database). The IDE launch profile also opens Swagger in Development.
 
 Compose binds SQL Server to `127.0.0.1:1433` and retains database files in the named volume. The matching connection is already in `src/Inventory.Api/appsettings.Development.json`. Local startup needs no `.env` file or user secrets. The checked-in credentials are for this local Docker database only.
 
-EF Core creates the `Inventory` database and seeds **Tools** (ID 1) and **Safety Equipment** (ID 2). Angular will run from `web/` once the frontend is scaffolded. The API stores image bytes in the directory configured by `ImageStorage:Path`, which defaults to `App_Data/product-images` under the API content root. SQL Server stores image metadata.
+EF Core creates the `Inventory` database and seeds **Tools** (ID 1) and **Safety Equipment** (ID 2). The API stores image bytes in the directory configured by `ImageStorage:Path`, which defaults to `App_Data/product-images` under the API content root. SQL Server stores image metadata.
+
+### Angular workspace
+
+With the API running on port 5080, open a second terminal in the solution directory. Use Node.js 22.22.3+, 24.15.0+, or 26+ on a supported release line.
+
+```powershell
+cd web
+npm ci
+npm start
+```
+
+Open [Inventory](http://localhost:4200). The Angular dev server forwards `/api` requests to the local API using `web/proxy.conf.json`. From `web/`, run `npm run build` for a production bundle or `npm test -- --watch=false` for the frontend tests.
 
 ## Tests
 
@@ -141,3 +153,7 @@ If an image upload fails, the form will stay open so the editor can retry that f
 ## API stories
 
 See the [API story index](docs/user-stories/api/README.md) for API behavior, dependencies, and acceptance criteria.
+
+## Frontend stories
+
+See the [frontend story index](docs/user-stories/frontend/README.md) for the planned Angular workspace, editor workflows, and acceptance criteria.
