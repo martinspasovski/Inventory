@@ -45,7 +45,8 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Categories_Name");
 
                     b.ToTable("Categories", (string)null);
 

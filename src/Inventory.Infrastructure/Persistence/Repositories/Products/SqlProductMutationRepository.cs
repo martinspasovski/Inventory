@@ -19,34 +19,24 @@ internal sealed class SqlProductMutationRepository(InventoryDbContext context) :
         ids.Length == 0 ? [] : await context.Categories.Where(category => ids.Contains(category.Id))
             .Select(category => category.Id).ToListAsync(cancellationToken);
 
-    public async Task<bool> TrySaveUpdateAsync(Product product, CancellationToken cancellationToken)
+    public Task<bool> TrySaveUpdateAsync(Product product, CancellationToken cancellationToken)
     {
-        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-
-        // Lock and check the product before any child writes so a stale edit cannot race a unique child key.
-        var currentVersion = await context.Database.SqlQuery<byte[]>(
-            $"SELECT [Version] AS [Value] FROM [Products] WITH (UPDLOCK) WHERE [Id] = {product.Id}")
-            .SingleOrDefaultAsync(cancellationToken);
-        if (currentVersion is null || !currentVersion.AsSpan().SequenceEqual(product.Version))
-        {
-            return false;
-        }
-
         // Collection-only edits must still advance the parent's SQL Server row version.
         context.Entry(product).Property(item => item.ModifiedOn).IsModified = true;
-        if (!await TrySaveAsync(cancellationToken))
-        {
-            return false;
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-        return true;
+        return TrySaveAsync(cancellationToken);
     }
 
-    public Task<bool> TryDeleteAsync(Product product, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>?> TryDeleteAsync(Product product, CancellationToken cancellationToken)
     {
+        var imageKeys = await context.ProductImages.Where(image => image.ProductId == product.Id)
+            .Select(image => image.StorageKey).ToListAsync(cancellationToken);
         context.Products.Remove(product);
-        return TrySaveAsync(cancellationToken);
+        if (!await TrySaveAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        return imageKeys;
     }
 
     private async Task<bool> TrySaveAsync(CancellationToken cancellationToken)
@@ -56,7 +46,11 @@ internal sealed class SqlProductMutationRepository(InventoryDbContext context) :
             await context.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateConcurrencyException)
+        // EF can attempt an owned insert before it gets to the product row-version check.
+        catch (DbUpdateException exception) when (
+            exception is DbUpdateConcurrencyException ||
+            SqlUniqueViolation.Matches(exception, InventoryDbContext.ProductTranslationLanguageIndex) ||
+            SqlUniqueViolation.Matches(exception, InventoryDbContext.ProductCategoryAssignmentIndex))
         {
             return false;
         }

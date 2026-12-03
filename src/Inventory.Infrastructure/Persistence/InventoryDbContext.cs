@@ -8,6 +8,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 {
     internal const string ProductSkuIndex = "IX_Products_Sku";
     internal const string CategoryNameIndex = "IX_Categories_Name";
+    internal const string ProductTranslationLanguageIndex = "IX_ProductTranslations_ProductId_LanguageCode";
+    internal const string ProductCategoryAssignmentIndex = "IX_ProductCategories_ProductId_CategoryId";
 
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Category> Categories => Set<Category>();
@@ -34,10 +36,12 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         translations.Property(translation => translation.LanguageCode).HasMaxLength(2).IsUnicode(false);
         translations.Property(translation => translation.Name).HasMaxLength(200);
         translations.Property(translation => translation.Description).HasMaxLength(2000);
-        translations.HasIndex(translation => new { translation.ProductId, translation.LanguageCode }).IsUnique();
+        translations.HasIndex(translation => new { translation.ProductId, translation.LanguageCode })
+            .IsUnique().HasDatabaseName(ProductTranslationLanguageIndex);
 
         var assignments = modelBuilder.Entity<ProductCategory>().ToTable("ProductCategories");
-        assignments.HasIndex(assignment => new { assignment.ProductId, assignment.CategoryId }).IsUnique();
+        assignments.HasIndex(assignment => new { assignment.ProductId, assignment.CategoryId })
+            .IsUnique().HasDatabaseName(ProductCategoryAssignmentIndex);
         assignments.HasIndex(assignment => new { assignment.CategoryId, assignment.ProductId });
         assignments.HasOne<Category>().WithMany().HasForeignKey(assignment => assignment.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -51,8 +55,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             new { Id = 2, Name = "Safety Equipment", CreatedOn = DateTimeOffset.UnixEpoch, ModifiedOn = DateTimeOffset.UnixEpoch });
 
         var images = modelBuilder.Entity<ProductImage>().ToTable("ProductImages");
-        images.Property(image => image.StorageKey).HasMaxLength(128).IsUnicode(false);
-        images.Property(image => image.ContentType).HasMaxLength(64).IsUnicode(false);
+        images.Property(image => image.StorageKey).HasMaxLength(ProductImage.StorageKeyMaxLength).IsUnicode(false);
+        images.Property(image => image.ContentType).HasMaxLength(ProductImage.ContentTypeMaxLength).IsUnicode(false);
         images.HasIndex(image => new { image.ProductId, image.Id });
         images.HasOne<Product>().WithMany().HasForeignKey(image => image.ProductId);
     }

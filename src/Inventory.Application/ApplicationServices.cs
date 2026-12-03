@@ -6,6 +6,7 @@ using Inventory.Application.Products.Create;
 using Inventory.Application.Products.Create.Models;
 using Inventory.Application.Products.Delete;
 using Inventory.Application.Products.Details;
+using Inventory.Application.Products.Images;
 using Inventory.Application.Products.List;
 using Inventory.Application.Products.List.Models;
 using Inventory.Application.Products.Update;
@@ -24,6 +25,7 @@ public static class ApplicationServices
         services.AddScoped<ListProducts>();
         services.AddScoped<UpdateProduct>();
         services.AddScoped<DeleteProduct>();
+        services.AddScoped<ProductGallery>();
         services.AddScoped<ListCategories>();
         services.AddScoped<CreateCategory>();
         services.AddScoped<RenameCategory>();

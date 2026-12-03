@@ -8,5 +8,5 @@ public interface IProductMutationRepository
     Task<Product?> LoadForDeleteAsync(int id, CancellationToken cancellationToken);
     Task<IReadOnlyList<int>> FindCategoryIdsAsync(int[] ids, CancellationToken cancellationToken);
     Task<bool> TrySaveUpdateAsync(Product product, CancellationToken cancellationToken);
-    Task<bool> TryDeleteAsync(Product product, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>?> TryDeleteAsync(Product product, CancellationToken cancellationToken);
 }

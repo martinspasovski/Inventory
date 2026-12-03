@@ -1,3 +1,4 @@
+using Inventory.Api.Http;
 using Inventory.Api.Models.Products;
 using Inventory.Application.Products.Create.Models;
 using Inventory.Application.Products.Details.Models;
@@ -26,10 +27,8 @@ internal static partial class ProductMapping
     private static partial ProductListItemResponse ToListItem(ProductListItem item);
 
     private static string? ToCoverImageUrl(ProductListItem item) =>
-        item.CoverImageId is int imageId ? GetImageUrl(item.Id, imageId) : null;
+        item.CoverImageId is int imageId ? ProductImageUrls.ForImage(item.Id, imageId) : null;
 
     private static GalleryImageResponse ToGalleryImage(ProductImageDetails image) =>
-        new(image.Id, GetImageUrl(image.ProductId, image.Id));
-
-    private static string GetImageUrl(int productId, int imageId) => $"/products/{productId}/images/{imageId}";
+        new(image.Id, ProductImageUrls.ForImage(image.ProductId, image.Id));
 }
