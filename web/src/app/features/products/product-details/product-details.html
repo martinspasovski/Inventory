@@ -1,0 +1,92 @@
+<a matButton routerLink="/products" queryParamsHandling="preserve">Back to inventory</a>
+
+@let details = state();
+@switch (details.status) {
+  @case ('loading') {
+    <h1>Product details</h1>
+    <p role="status">Loading product details…</p>
+  }
+  @case ('missing') {
+    <h1>Product not found</h1>
+    <p>This product could not be found in the inventory.</p>
+  }
+  @case ('error') {
+    <h1>Product details</h1>
+    <p role="alert">{{ details.message }}</p>
+    <button matButton="tonal" type="button" (click)="retry()">Retry</button>
+  }
+  @case ('ready') {
+    <div class="page-heading">
+      <h1>{{ details.translation?.name || details.product.sku }}</h1>
+      <a
+        matButton="filled"
+        [routerLink]="['/products', details.product.id, 'edit']"
+        queryParamsHandling="preserve"
+      >
+        Edit product
+      </a>
+    </div>
+
+    <div class="details-layout">
+      <section aria-labelledby="product-information">
+        <h2 id="product-information">Product information</h2>
+        @if (details.translation?.description; as description) {
+          <p class="description">{{ description }}</p>
+        }
+        <dl>
+          <div>
+            <dt>SKU</dt>
+            <dd>{{ details.product.sku }}</dd>
+          </div>
+          <div>
+            <dt>Price</dt>
+            <dd>{{ details.product.price | number: '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Stock</dt>
+            <dd>{{ details.product.quantityInStock | number }}</dd>
+          </div>
+          <div>
+            <dt>Categories</dt>
+            <dd>
+              <ul class="category-labels">
+                @for (category of details.product.categories; track category.id) {
+                  <li>{{ category.name }}</li>
+                } @empty {
+                  <li class="uncategorized">Uncategorized</li>
+                }
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="product-gallery">
+        <h2 id="product-gallery">Gallery</h2>
+        @if (details.product.gallery.length) {
+          <ul class="gallery">
+            @for (
+              image of details.product.gallery;
+              track image.id;
+              let first = $first;
+              let index = $index
+            ) {
+              <li [class.cover]="first">
+                <img
+                  [src]="image.url"
+                  [alt]="first ? 'Product cover photo' : 'Product photo ' + (index + 1)"
+                  [loading]="first ? 'eager' : 'lazy'"
+                />
+                @if (first) {
+                  <span>Cover</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>No images yet.</p>
+        }
+      </section>
+    </div>
+  }
+}

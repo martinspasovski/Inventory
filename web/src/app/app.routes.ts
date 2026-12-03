@@ -17,13 +17,20 @@ export const routes: Routes = [
     },
   },
   {
-    path: 'products/:id',
+    path: 'products/:id/edit',
     loadComponent: () =>
       import('./features/products/product-entry').then((module) => module.ProductEntry),
     data: {
-      heading: 'Product details',
-      message: 'The product details screen is coming in the next inventory story.',
+      heading: 'Edit product',
+      message: 'Product editing will be available with the product editor.',
     },
+  },
+  {
+    path: 'products/:id',
+    loadComponent: () =>
+      import('./features/products/product-details/product-details').then(
+        (module) => module.ProductDetails,
+      ),
   },
   { path: '**', redirectTo: 'products' },
 ];
