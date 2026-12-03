@@ -7,8 +7,6 @@ web/node_modules/
 web/.angular/
 web/dist/
 /.vs
-/docs/user-stories/api
 /AGENTS.md
 /CONTEXT.md
 /grill_notes.md
-/README.md
