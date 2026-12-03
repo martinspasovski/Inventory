@@ -2,13 +2,9 @@
 **/obj/
 **/TestResults/
 .env
-
 web/node_modules/
 web/.angular/
 web/dist/
 /.vs
-/AGENTS.md
-/CONTEXT.md
-/grill_notes.md
 /web/.vscode
 /src/Inventory.Api/App_Data/product-images
