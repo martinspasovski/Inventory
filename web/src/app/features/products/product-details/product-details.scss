@@ -7,6 +7,18 @@
   margin-block: 1rem 1.5rem;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.delete-action:not(:disabled),
+.delete-error {
+  color: var(--mat-sys-error);
+}
+
 h1,
 h2 {
   margin: 0;

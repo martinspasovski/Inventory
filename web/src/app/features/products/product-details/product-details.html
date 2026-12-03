@@ -16,16 +16,39 @@
     <button matButton="tonal" type="button" (click)="retry()">Retry</button>
   }
   @case ('ready') {
+    @let deleteState = deletion();
     <div class="page-heading">
       <h1>{{ details.translation?.name || details.product.sku }}</h1>
-      <a
-        matButton="filled"
-        [routerLink]="['/products', details.product.id, 'edit']"
-        queryParamsHandling="preserve"
-      >
-        Edit product
-      </a>
+      <div class="actions">
+        <button
+          matButton
+          type="button"
+          class="delete-action"
+          [disabled]="
+            !details.etag || deleteState.status === 'deleting' || deleteState.status === 'stale'
+          "
+          (click)="confirmDelete()"
+        >
+          {{ deleteState.status === 'deleting' ? 'Deleting…' : 'Delete product' }}
+        </button>
+        <a
+          matButton="filled"
+          [routerLink]="['/products', details.product.id, 'edit']"
+          queryParamsHandling="preserve"
+          >Edit product</a
+        >
+      </div>
     </div>
+
+    @if (deleteState.status === 'error' || deleteState.status === 'stale') {
+      <p class="delete-error" role="alert">{{ deleteState.message }}</p>
+      @if (deleteState.status === 'stale') {
+        <button matButton="tonal" type="button" (click)="retry()">Reload product</button>
+      }
+    } @else if (!details.etag) {
+      <p>Reload this product to enable deletion.</p>
+      <button matButton="tonal" type="button" (click)="retry()">Reload product</button>
+    }
 
     <div class="details-layout">
       <section aria-labelledby="product-information">
