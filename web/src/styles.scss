@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use './theme/inventory-colors';
 
 html {
   color-scheme: light;
@@ -9,6 +10,7 @@ html {
       density: 0,
     )
   );
+  @include mat.theme-overrides(inventory-colors.$light-colors);
 }
 
 body {
