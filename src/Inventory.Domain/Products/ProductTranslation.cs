@@ -9,4 +9,12 @@ public sealed class ProductTranslation(string languageCode, string name, string?
     public string? Description { get; private set; } = description;
     public DateTimeOffset CreatedOn { get; private set; }
     public DateTimeOffset ModifiedOn { get; private set; }
+
+    internal bool ReplaceText(string name, string? description)
+    {
+        var changed = Name != name || Description != description;
+        Name = name;
+        Description = description;
+        return changed;
+    }
 }

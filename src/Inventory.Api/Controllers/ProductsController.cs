@@ -1,8 +1,11 @@
+using Inventory.Api.Http;
 using Inventory.Api.Mappings;
 using Inventory.Api.Models.Products;
 using Inventory.Application.Products.Create;
+using Inventory.Application.Products.Delete;
 using Inventory.Application.Products.Details;
 using Inventory.Application.Products.List;
+using Inventory.Application.Products.Update;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Inventory.Api.Controllers;
@@ -12,7 +15,9 @@ namespace Inventory.Api.Controllers;
 public sealed class ProductsController(
     CreateProduct createProduct,
     GetProductDetails getProductDetails,
-    ListProducts listProducts) : ControllerBase
+    ListProducts listProducts,
+    UpdateProduct updateProduct,
+    DeleteProduct deleteProduct) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<CreatedProductResponse>(StatusCodes.Status201Created)]
@@ -43,7 +48,7 @@ public sealed class ProductsController(
 
         // The edit token stays valid when gallery metadata changes.
         Response.Headers.CacheControl = "no-store";
-        Response.Headers.ETag = $"\"{Convert.ToBase64String(result.Product.Version)}\"";
+        Response.Headers.ETag = ProductEditHeaders.Format(result.Product.Version);
         return ProductMapping.ToDetailsResponse(result);
     }
 
@@ -56,5 +61,30 @@ public sealed class ProductsController(
     {
         var result = await listProducts.HandleAsync(ProductMapping.ToQuery(request), cancellationToken);
         return ProductMapping.ToListResponse(result);
+    }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Update(int id, UpdateProductRequest request, CancellationToken cancellationToken)
+    {
+        await updateProduct.HandleAsync(
+            id, ProductEditHeaders.ParseIfMatch(Request.Headers.IfMatch), ProductMapping.ToCommand(request), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await deleteProduct.HandleAsync(id, ProductEditHeaders.ParseIfMatch(Request.Headers.IfMatch), cancellationToken);
+        return NoContent();
     }
 }

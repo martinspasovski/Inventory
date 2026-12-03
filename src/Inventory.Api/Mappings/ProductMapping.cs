@@ -2,6 +2,7 @@ using Inventory.Api.Models.Products;
 using Inventory.Application.Products.Create.Models;
 using Inventory.Application.Products.Details.Models;
 using Inventory.Application.Products.List.Models;
+using Inventory.Application.Products.Update.Models;
 using Riok.Mapperly.Abstractions;
 
 namespace Inventory.Api.Mappings;
@@ -10,6 +11,7 @@ namespace Inventory.Api.Mappings;
 internal static partial class ProductMapping
 {
     public static partial CreateProductCommand ToCommand(CreateProductRequest request);
+    public static partial UpdateProductCommand ToCommand(UpdateProductRequest request);
     public static partial CreatedProductResponse ToResponse(CreatedProduct product);
 
     [MapperIgnoreTarget(nameof(ProductDetailsResponse.CoverImageUrl))]

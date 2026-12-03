@@ -26,7 +26,18 @@ public sealed class ApiStartupTests
         if (expected == HttpStatusCode.OK)
         {
             using var document = JsonDocument.Parse(await documentResponse.Content.ReadAsStringAsync());
-            Assert.True(document.RootElement.GetProperty("paths").TryGetProperty("/health/database", out _));
+            var paths = document.RootElement.GetProperty("paths");
+            Assert.True(paths.TryGetProperty("/health/database", out _));
+            var product = paths.GetProperty("/products/{id}");
+            Assert.True(product.GetProperty("get").GetProperty("responses").GetProperty("200")
+                .GetProperty("headers").TryGetProperty("ETag", out _));
+            foreach (var method in new[] { "put", "delete" })
+            {
+                Assert.Contains(product.GetProperty(method).GetProperty("parameters").EnumerateArray(),
+                    parameter => parameter.GetProperty("name").GetString() == "If-Match"
+                        && parameter.GetProperty("in").GetString() == "header"
+                        && parameter.GetProperty("required").GetBoolean());
+            }
             Assert.Contains("/openapi/v1.json", await uiResponse.Content.ReadAsStringAsync());
         }
     }

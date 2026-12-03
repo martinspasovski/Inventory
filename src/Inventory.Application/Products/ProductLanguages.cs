@@ -9,8 +9,15 @@ internal static class ProductLanguages
 
     private static readonly string[] SupportedLanguages = [English, Macedonian, French];
 
-    public static string? Normalize(string? language) =>
-        string.IsNullOrWhiteSpace(language) ? null : language.Trim().ToLowerInvariant();
+    public static string? Normalize(string? language)
+    {
+        if (string.IsNullOrWhiteSpace(language))
+        {
+            return null;
+        }
+
+        return language.Trim().ToLowerInvariant();
+    }
 
     public static bool IsSupported(string? language) => Array.IndexOf(SupportedLanguages, language) >= 0;
 }

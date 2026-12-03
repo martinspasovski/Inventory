@@ -1,6 +1,6 @@
 using FluentValidation;
-using FluentValidation.Results;
 using Inventory.Application.Products.Create.Models;
+using Inventory.Application.Products.Write;
 using Inventory.Domain.Products;
 
 namespace Inventory.Application.Products.Create;
@@ -13,22 +13,13 @@ public sealed class CreateProduct(ICreateProductRepository repository, IValidato
 
         int[] categoryIds = command.CategoryIds?.Distinct().ToArray() ?? [];
         var categories = await repository.FindCategoriesAsync(categoryIds, cancellationToken);
-        if (categories.Count != categoryIds.Length)
-        {
-            var missingIds = categoryIds.Except(categories.Select(category => category.Id));
-            throw new ValidationException([
-                new ValidationFailure("categoryIds", $"Unknown category IDs: {string.Join(", ", missingIds)}.")
-            ]);
-        }
+        ProductCategorySelection.EnsureKnown(categoryIds, categories.Select(category => category.Id));
 
         var product = new Product(
             command.Sku!,
             command.Price!.Value,
             command.QuantityInStock!.Value,
-            command.Translations!.Select(input => new ProductTranslation(
-                ProductLanguages.Normalize(input!.LanguageCode)!,
-                input.Name!.Trim(),
-                input.Description)),
+            command.Translations!.Select(input => input!.ToTranslation()),
             categoryIds);
 
         if (!await repository.TryAddAsync(product, cancellationToken))

@@ -8,6 +8,9 @@ namespace Inventory.Infrastructure.Persistence.Repositories.Products;
 
 internal sealed class SqlCreateProductRepository(InventoryDbContext context) : ICreateProductRepository
 {
+    private const int DuplicateUniqueIndexKey = 2601;
+    private const int UniqueConstraintViolation = 2627;
+
     public async Task<IReadOnlyList<AssignedCategory>> FindCategoriesAsync(int[] categoryIds, CancellationToken cancellationToken)
     {
         if (categoryIds.Length == 0)
@@ -40,6 +43,6 @@ internal sealed class SqlCreateProductRepository(InventoryDbContext context) : I
     private static bool IsDuplicateSku(DbUpdateException exception) =>
         exception.InnerException is SqlException sqlException &&
         sqlException.Errors.Cast<SqlError>().Any(error =>
-            error.Number is 2601 or 2627 &&
+            error.Number is DuplicateUniqueIndexKey or UniqueConstraintViolation &&
             error.Message.Contains($"'{InventoryDbContext.ProductSkuIndex}'", StringComparison.Ordinal));
 }

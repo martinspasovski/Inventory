@@ -1,3 +1,5 @@
+using Inventory.Application.Products.Write.Models;
+
 namespace Inventory.Application.Products.Create.Models;
 
 public sealed record CreateProductCommand(
@@ -5,6 +7,4 @@ public sealed record CreateProductCommand(
     decimal? Price,
     int? QuantityInStock,
     TranslationInput?[]? Translations,
-    int[]? CategoryIds);
-
-public sealed record TranslationInput(string? LanguageCode, string? Name, string? Description);
+    int[]? CategoryIds) : IProductWriteInput;

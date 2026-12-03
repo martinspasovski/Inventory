@@ -1,14 +1,16 @@
 using Inventory.Api.Errors;
+using Inventory.Api.OpenApi;
 using Inventory.Application;
 using Inventory.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddOperationTransformer<ProductEditHeadersTransformer>());
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<DuplicateSkuExceptionHandler>();
+builder.Services.AddExceptionHandler<ProductMutationExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddInventoryApplication();
 builder.Services.AddInventoryPersistence(provider =>
