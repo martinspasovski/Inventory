@@ -11,6 +11,13 @@ const canLeaveProductEditor = (component: ProductEditor) => component.canLeave()
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'products' },
   {
+    path: 'categories',
+    loadComponent: () =>
+      import('./features/categories/category-list/category-list').then(
+        (module) => module.CategoryList,
+      ),
+  },
+  {
     path: 'products',
     loadComponent: () =>
       import('./features/products/product-list/product-list').then((module) => module.ProductList),

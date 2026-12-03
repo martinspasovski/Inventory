@@ -80,6 +80,11 @@
             </mat-select>
           </mat-form-field>
           <p id="category-error" class="field-error">{{ fieldMessage('categoryIds') }}</p>
+          <div>
+            <button matButton="outlined" type="button" (click)="createCategory()">
+              New category
+            </button>
+          </div>
         </section>
 
         <section aria-labelledby="translations-heading">

@@ -1,0 +1,29 @@
+.page-heading,
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h1 {
+  margin: 0;
+}
+
+.category-list {
+  padding: 0;
+  list-style: none;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+}
+
+li {
+  padding: 0.5rem 1rem;
+}
+li + li {
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+li span {
+  overflow-wrap: anywhere;
+}

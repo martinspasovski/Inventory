@@ -11,6 +11,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
         <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">
           Inventory
         </a>
+        <a routerLink="/categories" routerLinkActive="active" ariaCurrentWhenActive="page">
+          Categories
+        </a>
       </nav>
     </header>
     <main id="content" tabindex="-1">

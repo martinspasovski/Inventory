@@ -22,6 +22,7 @@ import {
 import type { Observable } from 'rxjs';
 import { readApiProblem } from '../../../core/http/problem-details';
 import { Notifications } from '../../../core/notifications';
+import { CategoryForm } from '../../categories/category-form/category-form';
 import { CategoriesApi } from '../../categories/data-access/categories-api';
 import type { Category } from '../../categories/data-access/categories-api';
 import type { ProductDetails, ProductInput, Translation } from '../data-access/product-contracts';
@@ -149,6 +150,31 @@ export class ProductEditor {
 
   protected isEnglish(code: string): boolean {
     return code === ENGLISH;
+  }
+
+  protected createCategory(): void {
+    const current = this.state();
+    if (current.status !== 'ready' || this.saving()) {
+      return;
+    }
+
+    this.dialog
+      .open<CategoryForm, null, Category>(CategoryForm, { data: null })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((category) => {
+        if (!category || this.state() !== current) {
+          return;
+        }
+
+        const selection = this.form.controls.categoryIds;
+        selection.setValue([...selection.value, category.id]);
+        selection.markAsDirty();
+        const categories = [...current.categories, category].sort((left, right) =>
+          left.name.localeCompare(right.name, 'en'),
+        );
+        this.state.set({ ...current, categories });
+      });
   }
 
   protected reload(): void {

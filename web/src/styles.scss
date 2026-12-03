@@ -39,6 +39,11 @@ main {
   text-underline-offset: 0.25em;
 }
 
+.workspace-header nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
 .skip-link {
   position: fixed;
   inset-block-start: 0.5rem;

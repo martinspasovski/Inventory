@@ -1,0 +1,23 @@
+<h2 mat-dialog-title>{{ category ? 'Rename category' : 'New category' }}</h2>
+<form (ngSubmit)="save()" novalidate [formGroup]="form">
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>Category name</mat-label>
+      <input
+        matInput
+        cdkFocusInitial
+        formControlName="name"
+        [readonly]="saving()"
+        required
+        aria-describedby="category-name-error"
+      />
+    </mat-form-field>
+    <p id="category-name-error" class="error" aria-live="polite">{{ errorMessage() }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close [disabled]="saving()">Cancel</button>
+    <button matButton="filled" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
+  </mat-dialog-actions>
+</form>

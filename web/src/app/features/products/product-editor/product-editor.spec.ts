@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { firstValueFrom } from 'rxjs';
 import { routes } from '../../../app.routes';
 
 const CATEGORIES = [{ id: 2, name: 'Tools' }];
@@ -28,6 +30,40 @@ describe('Product editor', () => {
   });
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('saves an inline category immediately and selects it without resetting the product', async () => {
+    const page = await RouterTestingHarness.create('/products/new');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/categories').flush(CATEGORIES);
+    page.detectChanges();
+    const editor = page.routeNativeElement!;
+    fill(editor, 'sku', 'DRILL-8');
+    fill(editor, 'name', 'Cordless drill');
+    [...editor.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'New category')!
+      .click();
+    page.detectChanges();
+    const dialog = document.querySelector('mat-dialog-container')!;
+    fill(dialog as HTMLElement, 'name', 'Power tools');
+    submit(dialog as HTMLElement);
+    const request = http.expectOne({ method: 'POST', url: '/api/categories' });
+    expect(request.request.body).toEqual({ name: 'Power tools' });
+    const closed = firstValueFrom(TestBed.inject(MatDialog).openDialogs[0].afterClosed());
+    request.flush({ id: 3, name: 'Power tools' }, { status: 201, statusText: 'Created' });
+    await closed;
+    page.detectChanges();
+    await page.fixture.whenStable();
+    page.detectChanges();
+
+    expect(editor.querySelector('mat-select')?.textContent).toContain('Power tools');
+    expect(editor.querySelector<HTMLInputElement>('input[formControlName="sku"]')?.value).toBe(
+      'DRILL-8',
+    );
+    expect(editor.querySelector<HTMLInputElement>('input[formControlName="name"]')?.value).toBe(
+      'Cordless drill',
+    );
+    http.expectNone({ method: 'POST', url: '/api/products' });
+  });
 
   it('keeps form values on a SKU conflict and returns to the filtered first page after saving', async () => {
     const page = await RouterTestingHarness.create(

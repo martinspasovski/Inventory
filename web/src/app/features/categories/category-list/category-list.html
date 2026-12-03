@@ -1,0 +1,43 @@
+<div class="page-heading">
+  <h1>Categories</h1>
+  <button
+    matButton="filled"
+    type="button"
+    [disabled]="state().status !== 'ready'"
+    (click)="edit(null)"
+  >
+    New category
+  </button>
+</div>
+
+@let list = state();
+@switch (list.status) {
+  @case ('loading') {
+    <p role="status">Loading categories…</p>
+  }
+  @case ('error') {
+    <p role="alert">{{ list.message }}</p>
+    <button matButton="tonal" type="button" (click)="load()">Retry</button>
+  }
+  @case ('ready') {
+    @if (list.items.length) {
+      <ul class="category-list">
+        @for (category of list.items; track category.id) {
+          <li>
+            <span>{{ category.name }}</span>
+            <button
+              matButton
+              type="button"
+              [attr.aria-label]="'Rename ' + category.name"
+              (click)="edit(category)"
+            >
+              Rename
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>No categories yet.</p>
+    }
+  }
+}
