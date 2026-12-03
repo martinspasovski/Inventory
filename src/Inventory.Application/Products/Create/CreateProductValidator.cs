@@ -30,7 +30,7 @@ public sealed class CreateProductValidator : AbstractValidator<CreateProductComm
         RuleFor(command => command.Translations)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .Must(inputs => inputs!.Any(input => LanguageIs(input, "en")))
+            .Must(inputs => inputs!.Any(input => ProductLanguages.Normalize(input?.LanguageCode) == ProductLanguages.English))
             .WithMessage("An English translation is required.")
             .Must(inputs => inputs!.Where(input => input is not null)
                 .Select(input => input!.LanguageCode?.Trim())
@@ -43,7 +43,7 @@ public sealed class CreateProductValidator : AbstractValidator<CreateProductComm
             .ChildRules(translation =>
             {
                 translation.RuleFor(input => input!.LanguageCode)
-                    .Must(code => code?.Trim().ToLowerInvariant() is "en" or "mk" or "fr")
+                    .Must(code => ProductLanguages.IsSupported(ProductLanguages.Normalize(code)))
                     .WithMessage("Use en, mk, or fr.")
                     .OverridePropertyName("languageCode");
                 translation.RuleFor(input => input!.Name == null ? null : input.Name.Trim())
@@ -56,7 +56,4 @@ public sealed class CreateProductValidator : AbstractValidator<CreateProductComm
             })
             .OverridePropertyName("translations");
     }
-
-    private static bool LanguageIs(TranslationInput? input, string language) =>
-        string.Equals(input?.LanguageCode?.Trim(), language, StringComparison.OrdinalIgnoreCase);
 }

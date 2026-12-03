@@ -27,6 +27,7 @@ public sealed class Product : IAuditedEntity
     }
 
     public int Id { get; private set; }
+    public byte[] Version { get; private set; } = [];
     public string Sku { get; private set; } = null!;
     public decimal Price { get; private set; }
     public int QuantityInStock { get; private set; }

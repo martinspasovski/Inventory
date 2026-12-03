@@ -1,13 +1,14 @@
 using Inventory.Api.Mappings;
 using Inventory.Api.Models.Products;
 using Inventory.Application.Products.Create;
+using Inventory.Application.Products.Details;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Inventory.Api.Controllers;
 
 [ApiController]
 [Route("products")]
-public sealed class ProductsController(CreateProduct createProduct) : ControllerBase
+public sealed class ProductsController(CreateProduct createProduct, GetProductDetails getProductDetails) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<CreatedProductResponse>(StatusCodes.Status201Created)]
@@ -19,5 +20,26 @@ public sealed class ProductsController(CreateProduct createProduct) : Controller
     {
         var product = await createProduct.HandleAsync(ProductMapping.ToCommand(request), cancellationToken);
         return Created($"/products/{product.Id}", ProductMapping.ToResponse(product));
+    }
+
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<ProductDetailsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductDetailsResponse>> Get(
+        int id,
+        [FromQuery] string? language,
+        CancellationToken cancellationToken)
+    {
+        var result = await getProductDetails.HandleAsync(id, language, cancellationToken);
+        if (result is null)
+        {
+            return NotFound();
+        }
+
+        // The edit token stays valid when gallery metadata changes.
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.ETag = $"\"{Convert.ToBase64String(result.Product.Version)}\"";
+        return ProductMapping.ToDetailsResponse(result);
     }
 }

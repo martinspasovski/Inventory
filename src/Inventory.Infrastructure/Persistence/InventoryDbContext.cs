@@ -10,6 +10,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -21,6 +22,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         });
         products.Property(product => product.Sku).HasMaxLength(64).IsUnicode(false);
         products.Property(product => product.Price).HasPrecision(18, 2);
+        products.Property(product => product.Version).IsRowVersion();
         products.HasIndex(product => product.Sku).IsUnique().HasDatabaseName(ProductSkuIndex);
         products.HasMany(product => product.Translations).WithOne()
             .HasForeignKey(translation => translation.ProductId);
@@ -46,5 +48,11 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         categories.HasData(
             new { Id = 1, Name = "Tools", CreatedOn = DateTimeOffset.UnixEpoch, ModifiedOn = DateTimeOffset.UnixEpoch },
             new { Id = 2, Name = "Safety Equipment", CreatedOn = DateTimeOffset.UnixEpoch, ModifiedOn = DateTimeOffset.UnixEpoch });
+
+        var images = modelBuilder.Entity<ProductImage>().ToTable("ProductImages");
+        images.Property(image => image.StorageKey).HasMaxLength(128).IsUnicode(false);
+        images.Property(image => image.ContentType).HasMaxLength(64).IsUnicode(false);
+        images.HasIndex(image => new { image.ProductId, image.Id });
+        images.HasOne<Product>().WithMany().HasForeignKey(image => image.ProductId);
     }
 }

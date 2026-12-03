@@ -3,6 +3,7 @@ using Inventory.Api.Errors;
 using Inventory.Application.DatabaseHealth;
 using Inventory.Application.Products.Create;
 using Inventory.Application.Products.Create.Models;
+using Inventory.Application.Products.Details;
 using Inventory.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ builder.Services.AddExceptionHandler<DuplicateSkuExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<GetDatabaseHealth>();
 builder.Services.AddScoped<CreateProduct>();
+builder.Services.AddScoped<GetProductDetails>();
 builder.Services.AddScoped<IValidator<CreateProductCommand>, CreateProductValidator>();
 builder.Services.AddInventoryPersistence(provider =>
     provider.GetRequiredService<IConfiguration>().GetConnectionString("Inventory"));

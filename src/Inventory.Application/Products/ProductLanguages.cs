@@ -1,0 +1,16 @@
+namespace Inventory.Application.Products;
+
+internal static class ProductLanguages
+{
+    //Default language
+    public const string English = "en";
+    public const string Macedonian = "mk";
+    public const string French = "fr";
+
+    private static readonly string[] SupportedLanguages = [English, Macedonian, French];
+
+    public static string? Normalize(string? language) =>
+        string.IsNullOrWhiteSpace(language) ? null : language.Trim().ToLowerInvariant();
+
+    public static bool IsSupported(string? language) => Array.IndexOf(SupportedLanguages, language) >= 0;
+}

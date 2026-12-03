@@ -26,7 +26,7 @@ public sealed class CreateProduct(ICreateProductRepository repository, IValidato
             command.Price!.Value,
             command.QuantityInStock!.Value,
             command.Translations!.Select(input => new ProductTranslation(
-                input!.LanguageCode!.Trim().ToLowerInvariant(),
+                ProductLanguages.Normalize(input!.LanguageCode)!,
                 input.Name!.Trim(),
                 input.Description)),
             categoryIds);
