@@ -7,6 +7,7 @@ namespace Inventory.Infrastructure.Persistence;
 public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : DbContext(options)
 {
     internal const string ProductSkuIndex = "IX_Products_Sku";
+    internal const string CategoryNameIndex = "IX_Categories_Name";
 
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Category> Categories => Set<Category>();
@@ -42,9 +43,9 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             .OnDelete(DeleteBehavior.Restrict);
 
         var categories = modelBuilder.Entity<Category>().ToTable("Categories");
-        categories.Property(category => category.Name).HasMaxLength(200)
+        categories.Property(category => category.Name).HasMaxLength(Category.NameMaxLength)
             .UseCollation("Latin1_General_100_CI_AS");
-        categories.HasIndex(category => category.Name).IsUnique();
+        categories.HasIndex(category => category.Name).IsUnique().HasDatabaseName(CategoryNameIndex);
         categories.HasData(
             new { Id = 1, Name = "Tools", CreatedOn = DateTimeOffset.UnixEpoch, ModifiedOn = DateTimeOffset.UnixEpoch },
             new { Id = 2, Name = "Safety Equipment", CreatedOn = DateTimeOffset.UnixEpoch, ModifiedOn = DateTimeOffset.UnixEpoch });

@@ -1,3 +1,5 @@
+using Inventory.Api.Models.Categories;
+
 namespace Inventory.Api.Models.Products;
 
 public sealed record CreatedProductResponse(
@@ -9,5 +11,3 @@ public sealed record CreatedProductResponse(
     IReadOnlyList<CategoryResponse> Categories);
 
 public sealed record TranslationResponse(string LanguageCode, string Name, string? Description);
-
-public sealed record CategoryResponse(int Id, string Name);

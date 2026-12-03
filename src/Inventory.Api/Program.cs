@@ -9,7 +9,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi(options => options.AddOperationTransformer<ProductEditHeadersTransformer>());
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
-builder.Services.AddExceptionHandler<DuplicateSkuExceptionHandler>();
+builder.Services.AddExceptionHandler<UniqueFieldConflictExceptionHandler>();
 builder.Services.AddExceptionHandler<ProductMutationExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddInventoryApplication();

@@ -1,4 +1,6 @@
 using FluentValidation;
+using Inventory.Application.Categories;
+using Inventory.Application.Categories.Models;
 using Inventory.Application.DatabaseHealth;
 using Inventory.Application.Products.Create;
 using Inventory.Application.Products.Create.Models;
@@ -22,9 +24,13 @@ public static class ApplicationServices
         services.AddScoped<ListProducts>();
         services.AddScoped<UpdateProduct>();
         services.AddScoped<DeleteProduct>();
+        services.AddScoped<ListCategories>();
+        services.AddScoped<CreateCategory>();
+        services.AddScoped<RenameCategory>();
         services.AddScoped<IValidator<CreateProductCommand>, CreateProductValidator>();
         services.AddScoped<IValidator<ProductListQuery>, ProductListQueryValidator>();
         services.AddScoped<IValidator<UpdateProductCommand>, UpdateProductValidator>();
+        services.AddScoped<IValidator<CategoryNameInput>, CategoryNameValidator>();
 
         return services;
     }

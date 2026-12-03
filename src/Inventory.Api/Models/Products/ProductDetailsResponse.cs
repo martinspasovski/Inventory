@@ -1,3 +1,5 @@
+using Inventory.Api.Models.Categories;
+
 namespace Inventory.Api.Models.Products;
 
 public sealed record ProductDetailsResponse(

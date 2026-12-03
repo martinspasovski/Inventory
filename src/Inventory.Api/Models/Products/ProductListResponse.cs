@@ -1,3 +1,5 @@
+using Inventory.Api.Models.Categories;
+
 namespace Inventory.Api.Models.Products;
 
 public sealed record ProductListResponse(IReadOnlyList<ProductListItemResponse> Items, int Page, int PageSize, int TotalCount);
