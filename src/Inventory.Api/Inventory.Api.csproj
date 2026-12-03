@@ -3,6 +3,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <UserSecretsId>Inventory.Api-52038ab9-e0cd-4391-8e1b-842d42cd9646</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
