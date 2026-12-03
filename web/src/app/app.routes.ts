@@ -1,4 +1,12 @@
 import { Routes } from '@angular/router';
+import type { ProductEditor } from './features/products/product-editor/product-editor';
+
+const loadProductEditor = () =>
+  import('./features/products/product-editor/product-editor').then(
+    (module) => module.ProductEditor,
+  );
+
+const canLeaveProductEditor = (component: ProductEditor) => component.canLeave();
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'products' },
@@ -9,21 +17,13 @@ export const routes: Routes = [
   },
   {
     path: 'products/new',
-    loadComponent: () =>
-      import('./features/products/product-entry').then((module) => module.ProductEntry),
-    data: {
-      heading: 'New product',
-      message: 'Product creation will be available with the product editor.',
-    },
+    loadComponent: loadProductEditor,
+    canDeactivate: [canLeaveProductEditor],
   },
   {
     path: 'products/:id/edit',
-    loadComponent: () =>
-      import('./features/products/product-entry').then((module) => module.ProductEntry),
-    data: {
-      heading: 'Edit product',
-      message: 'Product editing will be available with the product editor.',
-    },
+    loadComponent: loadProductEditor,
+    canDeactivate: [canLeaveProductEditor],
   },
   {
     path: 'products/:id',

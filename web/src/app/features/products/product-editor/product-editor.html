@@ -1,0 +1,158 @@
+<a matButton routerLink="/products" queryParamsHandling="preserve">Back to inventory</a>
+
+@let editor = state();
+@switch (editor.status) {
+  @case ('loading') {
+    <h1>Product editor</h1>
+    <p role="status">Loading product form…</p>
+  }
+  @case ('error') {
+    <h1>Product editor</h1>
+    <p role="alert">{{ editor.message }}</p>
+    @if (editor.retry) {
+      <button matButton="tonal" type="button" (click)="reload()">Retry</button>
+    }
+  }
+  @case ('ready') {
+    <h1>{{ editor.id === null ? 'New product' : 'Edit product' }}</h1>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div [attr.inert]="saving() ? '' : null" class="form-sections">
+        <section aria-labelledby="product-fields">
+          <h2 id="product-fields">Product details</h2>
+          <div class="product-fields">
+            <div>
+              <mat-form-field appearance="outline">
+                <mat-label>SKU</mat-label>
+                <input
+                  matInput
+                  formControlName="sku"
+                  [readonly]="editor.id !== null"
+                  required
+                  aria-describedby="sku-error"
+                />
+              </mat-form-field>
+              <p id="sku-error" class="field-error">{{ fieldMessage('sku', form.controls.sku) }}</p>
+            </div>
+            <div>
+              <mat-form-field appearance="outline">
+                <mat-label>Price</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="0"
+                  [step]="priceStep"
+                  formControlName="price"
+                  required
+                  aria-describedby="price-error"
+                />
+              </mat-form-field>
+              <p id="price-error" class="field-error">
+                {{ fieldMessage('price', form.controls.price) }}
+              </p>
+            </div>
+            <div>
+              <mat-form-field appearance="outline">
+                <mat-label>Stock</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="0"
+                  step="1"
+                  formControlName="quantityInStock"
+                  required
+                  aria-describedby="stock-error"
+                />
+              </mat-form-field>
+              <p id="stock-error" class="field-error">
+                {{ fieldMessage('quantityInStock', form.controls.quantityInStock) }}
+              </p>
+            </div>
+          </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Categories</mat-label>
+            <mat-select multiple formControlName="categoryIds" aria-describedby="category-error">
+              @for (category of editor.categories; track category.id) {
+                <mat-option [value]="category.id">{{ category.name }}</mat-option>
+              } @empty {
+                <mat-option disabled>No categories available</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <p id="category-error" class="field-error">{{ fieldMessage('categoryIds') }}</p>
+        </section>
+
+        <section aria-labelledby="translations-heading">
+          <h2 id="translations-heading">Translations</h2>
+          <p class="field-error">{{ fieldMessage('translations') }}</p>
+          <div formArrayName="translations">
+            @for (row of rows.controls; track row; let index = $index) {
+              @let language = row.controls.languageCode.value;
+              @let label = languageLabel(language);
+              <fieldset [formGroupName]="index">
+                <legend>{{ label }}</legend>
+                <mat-form-field appearance="outline">
+                  <mat-label>Name</mat-label>
+                  <input
+                    matInput
+                    formControlName="name"
+                    required
+                    [attr.aria-describedby]="'translation-name-error-' + language"
+                  />
+                </mat-form-field>
+                <p [id]="'translation-name-error-' + language" class="field-error">
+                  {{ fieldMessage('translations[' + index + '].name', row.controls.name) }}
+                </p>
+                <mat-form-field appearance="outline">
+                  <mat-label>Description</mat-label>
+                  <textarea
+                    matInput
+                    formControlName="description"
+                    rows="3"
+                    [attr.aria-describedby]="'translation-description-error-' + language"
+                  ></textarea>
+                </mat-form-field>
+                <p [id]="'translation-description-error-' + language" class="field-error">
+                  {{
+                    fieldMessage(
+                      'translations[' + index + '].description',
+                      row.controls.description
+                    )
+                  }}
+                </p>
+                <p class="field-error">
+                  {{ fieldMessage('translations[' + index + '].languageCode') }}
+                </p>
+                @if (!isEnglish(language)) {
+                  <button matButton type="button" (click)="removeLanguage(index)">
+                    Remove {{ label }}
+                  </button>
+                }
+              </fieldset>
+            }
+          </div>
+          <div class="translation-actions">
+            @for (language of availableLanguages(); track language.code) {
+              <button matButton="outlined" type="button" (click)="addLanguage(language.code)">
+                Add {{ language.label }}
+              </button>
+            }
+          </div>
+        </section>
+      </div>
+
+      @if (saveError(); as error) {
+        <p class="field-error save-error" role="alert">{{ error }}</p>
+      }
+      <div class="form-actions">
+        @if (stale()) {
+          <button matButton="tonal" type="button" (click)="reload()">Reload latest version</button>
+        } @else {
+          <button matButton="filled" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Save' }}
+          </button>
+        }
+      </div>
+    </form>
+  }
+}
