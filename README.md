@@ -4,7 +4,7 @@ Inventory is a product catalog and stock management application. Its API support
 
 ## Default language and translations
 
-**English (`en`) is the default locale and language.** Every product requires an English translation. Macedonian (`mk`) and French (`fr`) are optional. For demo purposes, translations cover product names and descriptions. Categories have one display name across languages, and the planned interface uses English.
+**English (`en`) is the default locale and language.** The Angular interface and product display use English. Every product requires an English translation. Macedonian (`mk`) and French (`fr`) are optional and can be edited in the product form. For demo purposes, translations cover product names and descriptions. Categories have one display name across languages.
 
 Product details and search use English when `language` is omitted or blank. If a product lacks the requested translation, the API uses its English translation. For example, a request for French still displays a product that has only English and Macedonian translations. If a French translation exists with an empty description, the API keeps that description empty. Unsupported language codes return `400`.
 
@@ -73,11 +73,17 @@ Repository interfaces live alongside the features that use them and expose opera
 
 SQL Server stores product data and image metadata. The local file system stores image bytes. Gallery uploads use a separate multipart request per file after the product is saved. That lets the frontend show per-file progress and retry a failed upload using the existing product ID. Gallery actions use image IDs and leave the product edit token unchanged.
 
+### Angular workspace
+
+The Angular 22 workspace uses standalone components, lazy-loaded feature screens, and Angular Material with the exported light palette in `web/src/theme/`. Products and categories own their HTTP clients under their feature folders. Shared API configuration, readiness checks, and Problem Details parsing live in `web/src/app/core/http/`.
+
+The grid stores search, category, and page in the URL. The product editor keeps form values and its upload queue local to the page. It uses Angular reactive forms and displays API field errors inline. Snackbars confirm completed actions.
+
 ## API data flow
 
 ```mermaid
 flowchart TD
-    client["HTTP client or Swagger UI"] --> controllers["ASP.NET Core controllers"]
+    client["Angular workspace, Swagger UI, or other HTTP client"] --> controllers["ASP.NET Core controllers"]
     controllers --> products["Products<br/>Create, list, view, update, delete"]
     controllers --> categories["Categories<br/>List, create, rename"]
     controllers --> gallery["Product gallery<br/>Upload, read, delete"]
@@ -129,11 +135,13 @@ npm ci
 npm start
 ```
 
+Open [Inventory](http://localhost:5556). On startup, Angular checks `/api/health/database` through the dev proxy. A response other than `200 OK`, a connection failure, or a five-second timeout shows an API-unavailable banner. **Check again** retries the readiness check and clears the banner on success. If Windows reports an untrusted development certificate when opening the API directly, run `dotnet dev-certs https --trust`.
+
 From `web/`, run `npm run build` for a production bundle or `npm test -- --watch=false` for the frontend tests.
 
 ## Tests
 
-With the Compose SQL Server running, run the full suite from the solution directory. The command reuses the Development connection string. SQL Server tests create and remove their own temporary databases.
+With the Compose SQL Server running, run the API test suite from the solution directory. The command reuses the Development connection string. SQL Server tests create and remove their own temporary databases.
 
 ```powershell
 $settings = Get-Content -Raw src/Inventory.Api/appsettings.Development.json | ConvertFrom-Json
@@ -147,16 +155,19 @@ When `INVENTORY_TEST_SQL_CONNECTION` is unset, tests that require SQL Server are
 
 See the [Inventory API reference](docs/API.md) for routes, request models, valid and rejected JSON examples, and multipart uploads.
 
-## Planned frontend workflow
+## Frontend workflows
 
-The English-language Angular form will let editors enter product details, select gallery images, and click **Save** once. It will save the product first, then use the product ID to upload each selected image in a separate request with its own progress and result.
+| Screen | Workflow |
+|---|---|
+| `/products` | Search by product name or SKU, optionally filter by category, and page through results. Open a product or select **New product**. |
+| `/products/:id` | View product information and the gallery, open the editor, or confirm deletion. A stale edit token requires a reload before deletion can be retried. |
+| `/products/new` and `/products/:id/edit` | Use the shared form to edit stock, price, categories, translations, and images. Enter the SKU on creation. The form warns before discarding unsaved changes or pending files. |
+| `/categories` | List, create, and rename flat categories. A category created from the product form saves immediately and is selected there. It stays available if the editor leaves without saving the product. |
 
-If an image upload fails, the form will stay open so the editor can retry that file using the existing product ID. The product and successful uploads remain saved.
+Click **Save** once to save the product and upload selected files. Each file uploads separately with its own progress indicator. A failed request keeps the editor open. If an upload fails after the product saves, the product and successful uploads remain saved. **Retry** sends only the selected failed file. If the editor also changes product fields, the next **Save** updates the existing product before uploading the remaining files.
+
+After a successful creation, the grid opens on page 1 with the previous search and category filter. **Back to inventory** restores the previous grid settings. Deleting a product returns to the previous grid page, or to the last available page if that page is now out of range.
 
 ## API stories
 
 See the [API story index](docs/user-stories/api/README.md) for API behavior, dependencies, and acceptance criteria.
-
-## Frontend stories
-
-See the [frontend story index](docs/user-stories/frontend/README.md) for the planned Angular workspace, editor workflows, and acceptance criteria.

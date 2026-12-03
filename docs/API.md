@@ -1,6 +1,6 @@
 # Inventory API reference
 
-The examples use `http://localhost:5080`. In Development, use [Swagger UI](http://localhost:5080/swagger/index.html) to try requests or read the [OpenAPI document](http://localhost:5080/openapi/v1.json). The local API requires no login or JWT.
+The examples use `https://localhost:5555`. In Development, try requests in [Swagger UI](https://localhost:5555/swagger/index.html) or read the [OpenAPI document](https://localhost:5555/openapi/v1.json). The local API requires no login or JWT.
 
 | Method | Route | Request | Success |
 |---|---|---|---|
@@ -174,7 +174,7 @@ Creating a category named ` tools ` returns `409` when the seeded **Tools** cate
 Upload one file as the `file` field of a multipart request. Replace `42` with a saved product ID and use a local file path.
 
 ```powershell
-curl.exe -i -F "file=@./drill.jpg" http://localhost:5080/products/42/images
+curl.exe -i -F "file=@./drill.jpg" https://localhost:5555/products/42/images
 ```
 
 The API stores bytes as supplied. Configure the default 5 MiB file limit and eight-image gallery limit through `ImageStorage:MaximumFileMebibytes` and `ImageStorage:MaximumImages`. A missing, empty, or additional file returns `400`, a full gallery returns `409`, and an oversized file returns `413`. A JSON request to this multipart endpoint returns `415`.

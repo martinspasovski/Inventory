@@ -81,7 +81,7 @@ Keep EF Core types inside Infrastructure. Give repositories feature-specific int
 
 ## Configuration and operational limits
 
-The backend targets .NET 9. Compose binds the SQL Server port to `127.0.0.1:1433` and uses a named volume. The Angular app is planned for `Inventory/web`.
+The backend targets .NET 9. Compose binds the SQL Server port to `127.0.0.1:1433` and uses a named volume. The Angular workspace lives in `Inventory/web`. The local Angular dev server forwards its `/api` requests to the API on HTTPS port 5555.
 
 ## Exclusions and future work
 

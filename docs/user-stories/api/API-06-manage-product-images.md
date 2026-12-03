@@ -54,8 +54,8 @@ Multipart file and product ID → file size check → local file storage → pro
 
 ## Configuration and operational limits
 
-The default storage path is `App_Data/product-images`, relative to the API content root. Set `ImageStorage:Path`, `ImageStorage:MaximumFileMebibytes`, and `ImageStorage:MaximumImages` in configuration. The path is required and both limits must be positive. The defaults are 5 MiB per file and eight images per product. The multipart field is named `file`. Capacity is checked before the database insert. Simultaneous uploads can pass the same check.
+The default storage path is `App_Data/product-images`, relative to the API content root. Set `ImageStorage:Path`, `ImageStorage:MaximumFileMebibytes`, and `ImageStorage:MaximumImages` in configuration. The path is required and both limits must be positive. The defaults are 5 MiB per file and eight images per product. The multipart field is named `file`. Capacity is checked before the database insert.
 
 ## Exclusions and future work
 
-Upload and deletion require no edit token. Concurrent uploads during whole-product deletion are outside scope, along with file-type checks, content inspection, image decoding, background cleanup, gallery reordering, and explicit cover selection. Upload progress and post-upload navigation belong to the frontend.
+Upload and deletion require no edit token. File-type checks, content inspection, image decoding, background cleanup, gallery reordering, and explicit cover selection are outside scope. The Angular editor owns upload progress, per-file retry, and return navigation.
