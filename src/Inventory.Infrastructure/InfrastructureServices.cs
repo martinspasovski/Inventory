@@ -1,6 +1,7 @@
 using Inventory.Application.DatabaseHealth;
 using Inventory.Application.Products.Create;
 using Inventory.Application.Products.Details;
+using Inventory.Application.Products.List;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Persistence.Repositories.Products;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,7 @@ public static class InfrastructureServices
         services.AddScoped<IDatabaseConnectivity, SqlServerConnectivity>();
         services.AddScoped<ICreateProductRepository, SqlCreateProductRepository>();
         services.AddScoped<IProductDetailsRepository, SqlProductDetailsRepository>();
+        services.AddScoped<IProductListRepository, SqlProductListRepository>();
         return services;
     }
 }

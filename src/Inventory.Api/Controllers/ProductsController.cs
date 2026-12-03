@@ -2,13 +2,17 @@ using Inventory.Api.Mappings;
 using Inventory.Api.Models.Products;
 using Inventory.Application.Products.Create;
 using Inventory.Application.Products.Details;
+using Inventory.Application.Products.List;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Inventory.Api.Controllers;
 
 [ApiController]
 [Route("products")]
-public sealed class ProductsController(CreateProduct createProduct, GetProductDetails getProductDetails) : ControllerBase
+public sealed class ProductsController(
+    CreateProduct createProduct,
+    GetProductDetails getProductDetails,
+    ListProducts listProducts) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<CreatedProductResponse>(StatusCodes.Status201Created)]
@@ -41,5 +45,16 @@ public sealed class ProductsController(CreateProduct createProduct, GetProductDe
         Response.Headers.CacheControl = "no-store";
         Response.Headers.ETag = $"\"{Convert.ToBase64String(result.Product.Version)}\"";
         return ProductMapping.ToDetailsResponse(result);
+    }
+
+    [HttpGet]
+    [ProducesResponseType<ProductListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ProductListResponse>> List(
+        [FromQuery] ProductListRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await listProducts.HandleAsync(ProductMapping.ToQuery(request), cancellationToken);
+        return ProductMapping.ToListResponse(result);
     }
 }

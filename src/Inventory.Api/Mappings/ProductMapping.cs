@@ -1,6 +1,7 @@
 using Inventory.Api.Models.Products;
 using Inventory.Application.Products.Create.Models;
 using Inventory.Application.Products.Details.Models;
+using Inventory.Application.Products.List.Models;
 using Riok.Mapperly.Abstractions;
 
 namespace Inventory.Api.Mappings;
@@ -15,6 +16,18 @@ internal static partial class ProductMapping
     [MapNestedProperties(nameof(ResolvedProductDetails.Product))]
     public static partial ProductDetailsResponse ToDetailsResponse(ResolvedProductDetails result);
 
+    public static partial ProductListQuery ToQuery(ProductListRequest request);
+    public static partial ProductListResponse ToListResponse(ProductListPage page);
+
+    [MapperIgnoreSource(nameof(ProductListItem.CoverImageId))]
+    [MapPropertyFromSource(nameof(ProductListItemResponse.CoverImageUrl), Use = nameof(ToCoverImageUrl))]
+    private static partial ProductListItemResponse ToListItem(ProductListItem item);
+
+    private static string? ToCoverImageUrl(ProductListItem item) =>
+        item.CoverImageId is int imageId ? GetImageUrl(item.Id, imageId) : null;
+
     private static GalleryImageResponse ToGalleryImage(ProductImageDetails image) =>
-        new(image.Id, $"/products/{image.ProductId}/images/{image.Id}");
+        new(image.Id, GetImageUrl(image.ProductId, image.Id));
+
+    private static string GetImageUrl(int productId, int imageId) => $"/products/{productId}/images/{imageId}";
 }
