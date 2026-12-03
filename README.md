@@ -1,6 +1,6 @@
 # Inventory
 
-Inventory is a product catalog and stock management application. Its API supports product management, a searchable product list, category management, translations, and product galleries. The Angular workspace currently opens on an overview with a live product count.
+Inventory is a product catalog and stock management application. Its API supports product management, category management, translations, and product galleries. The Angular workspace opens on the product grid with server-side search, category filtering, and pagination.
 
 ## Default language and translations
 
@@ -96,6 +96,9 @@ An image upload writes the file first, saves its metadata in SQL Server, and ret
 
 ## Local development
 
+> [!NOTE]
+> The API runs on [HTTPS port 5555](https://localhost:5555) and the Angular frontend runs on [HTTP port 5556](http://localhost:5556). The Angular dev server forwards `/api` requests to the API using `web/proxy.conf.json`.
+
 Install Docker with Compose, an SDK that can target .NET 9, the ASP.NET Core 9 runtime, and the EF Core CLI (`dotnet-ef`). From the directory containing `Inventory.sln`, start SQL Server:
 
 ```powershell
@@ -107,10 +110,10 @@ Once SQL Server is ready for client connections, apply the migrations and start 
 
 ```powershell
 dotnet ef database update --project src/Inventory.Infrastructure --startup-project src/Inventory.Api -- --environment Development
-dotnet run --project src/Inventory.Api --no-launch-profile -- --environment Development --urls http://localhost:5080
+dotnet run --project src/Inventory.Api
 ```
 
-Open [Swagger UI](http://localhost:5080/swagger/index.html) or check [database readiness](http://localhost:5080/health/database). The IDE launch profile also opens Swagger in Development.
+Open [Swagger UI](https://localhost:5555/swagger/index.html) or check [database readiness](https://localhost:5555/health/database). The IDE launch profile also opens Swagger in Development.
 
 Compose binds SQL Server to `127.0.0.1:1433` and retains database files in the named volume. The matching connection is already in `src/Inventory.Api/appsettings.Development.json`. Local startup needs no `.env` file or user secrets. The checked-in credentials are for this local Docker database only.
 
@@ -118,7 +121,7 @@ EF Core creates the `Inventory` database and seeds **Tools** (ID 1) and **Safety
 
 ### Angular workspace
 
-With the API running on port 5080, open a second terminal in the solution directory. Use Node.js 22.22.3+, 24.15.0+, or 26+ on a supported release line.
+With the API running, open a second terminal in the solution directory. Use Node.js 22.22.3+, 24.15.0+, or 26+ on a supported release line.
 
 ```powershell
 cd web
@@ -126,7 +129,7 @@ npm ci
 npm start
 ```
 
-Open [Inventory](http://localhost:4200). The Angular dev server forwards `/api` requests to the local API using `web/proxy.conf.json`. From `web/`, run `npm run build` for a production bundle or `npm test -- --watch=false` for the frontend tests.
+From `web/`, run `npm run build` for a production bundle or `npm test -- --watch=false` for the frontend tests.
 
 ## Tests
 
